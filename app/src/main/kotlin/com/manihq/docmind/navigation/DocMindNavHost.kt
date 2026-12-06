@@ -23,6 +23,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.manihq.docmind.feature.chat.ChatScreen
+import com.manihq.docmind.feature.details.DocumentActions
+import com.manihq.docmind.feature.details.DocumentDetailScreen
+import com.manihq.docmind.feature.home.HomeScreen
+import com.manihq.docmind.feature.library.LibraryScreen
 import com.manihq.docmind.feature.onboarding.OnboardingScreen
 import com.manihq.docmind.feature.onboarding.SplashScreen
 import com.manihq.docmind.feature.shell.ShellScreen
@@ -68,8 +73,27 @@ fun DocMindNavHost(onboardingCompleted: Boolean, navController: NavHostControlle
             composable<OnboardingRoute> {
                 OnboardingScreen(onFinished = { navController.navigate(HomeRoute) { popUpTo<OnboardingRoute> { inclusive = true } } })
             }
-            composable<HomeRoute> { ShellScreen(TopLevelDestination.HOME) }
-            composable<LibraryRoute> { ShellScreen(TopLevelDestination.LIBRARY) }
+            composable<HomeRoute> {
+                HomeScreen(
+                    onOpenDocument = { navController.navigate(DocumentRoute(it)) },
+                    onAskAll = { navController.navigate(ChatRoute()) },
+                    onOpenConversation = { navController.navigate(ChatRoute(it.documentId, it.id)) },
+                    onSearch = { navController.navigateToTab(TopLevelDestination.SEARCH) },
+                )
+            }
+            composable<LibraryRoute> { LibraryScreen(onOpenDocument = { navController.navigate(DocumentRoute(it)) }) }
+            composable<DocumentRoute> {
+                DocumentDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    actions = DocumentActions(onChat = { navController.navigate(ChatRoute(documentId = it)) }),
+                )
+            }
+            composable<ChatRoute> {
+                ChatScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenCitation = { doc, page -> navController.navigate(DocumentRoute(doc, page)) },
+                )
+            }
             composable<SearchRoute> { ShellScreen(TopLevelDestination.SEARCH) }
             composable<SettingsRoute> { ShellScreen(TopLevelDestination.SETTINGS) }
         }

@@ -18,6 +18,10 @@ import kotlinx.serialization.Serializable
 @Serializable data object LibraryRoute
 @Serializable data object SearchRoute
 @Serializable data object SettingsRoute
+/** [page] > 0 scrolls to that page (used by citations). */
+@Serializable data class DocumentRoute(val id: String, val page: Int = 0)
+/** [documentId] null = ask across all ready documents; [conversationId] null = new conversation. */
+@Serializable data class ChatRoute(val documentId: String? = null, val conversationId: String? = null)
 
 enum class TopLevelDestination(val label: String, val selectedIcon: ImageVector, val icon: ImageVector, val route: Any) {
     HOME("Home", Icons.Filled.Home, Icons.Outlined.Home, HomeRoute),
