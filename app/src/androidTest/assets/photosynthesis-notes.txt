@@ -1,0 +1,16 @@
+Biology Notes: Photosynthesis
+
+Overview
+Photosynthesis is the process by which plants, algae and some bacteria convert light energy into chemical energy stored in glucose. It takes place mainly in the chloroplasts of leaf cells. The overall reaction uses carbon dioxide and water and releases oxygen as a by-product.
+
+Chlorophyll
+Chlorophyll is the green pigment that absorbs light, mostly in the blue and red wavelengths. It reflects green light, which is why leaves look green. Chlorophyll molecules are located in the thylakoid membranes inside chloroplasts.
+
+Light-dependent reactions
+The light-dependent reactions happen in the thylakoid membranes. Light energy splits water molecules, which releases oxygen. The energy is captured in two carrier molecules, ATP and NADPH, which are used in the next stage.
+
+Calvin cycle
+The Calvin cycle, also called the light-independent reactions, takes place in the stroma. The enzyme RuBisCO fixes carbon dioxide into an organic molecule. Using ATP and NADPH, the cycle produces a three-carbon sugar that the plant uses to build glucose.
+
+Limiting factors
+The rate of photosynthesis is limited by light intensity, carbon dioxide concentration and temperature. Increasing one factor only raises the rate until another factor becomes limiting. Very high temperatures reduce the rate because enzymes such as RuBisCO stop working efficiently.

@@ -1,0 +1,19 @@
+Northwind Labs Team Handbook
+
+Working hours and remote work
+Core collaboration hours are 10:00 to 15:00 in each team's local time zone. Outside core hours, people are free to organise their own schedule. Remote work is allowed for every role. Remote work requires a secure connection through the company VPN and must follow the information security policy.
+
+Annual leave
+Every full-time employee receives 25 days of annual leave per calendar year. Leave requests should be submitted at least two weeks in advance and approved by a manager. Up to five unused days can be carried over to the next year; carried-over days expire on 31 March.
+
+Expenses
+Employees must submit expense reports within 30 days of purchase. Receipts are required for any expense above 25 euros. Travel must be booked through the travel portal, and economy class is the default for flights shorter than six hours.
+
+Learning budget
+Each employee has a yearly learning budget of 1,500 euros for courses, books and conferences. Requests above 500 euros need approval from the department lead. Employees are encouraged to share what they learned in a short internal talk.
+
+Security
+Laptops must use full-disk encryption and lock automatically after five minutes of inactivity. Passwords must be stored in the company password manager. Security incidents must be reported to the security team within 24 hours.
+
+Onboarding
+New team members complete security training during their first week. Each new hire is paired with an onboarding buddy for the first 90 days. The probation period is three months, followed by a review with the manager.

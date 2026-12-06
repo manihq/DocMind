@@ -3,7 +3,6 @@ package com.manihq.docmind.feature.chat
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.navigation.toRoute
 import com.manihq.docmind.data.repository.RoomConversationRepository
 import com.manihq.docmind.data.system.ConnectivityObserver
 import com.manihq.docmind.domain.model.AiProviderType
@@ -69,9 +68,9 @@ class ChatViewModel(
     private val settings: SettingsRepository,
     connectivity: ConnectivityObserver,
 ) : ViewModel() {
-    private val route = savedStateHandle.toRoute<ChatRoute>()
-    private val documentId: String? = route.documentId
-    private val conversationId = MutableStateFlow(route.conversationId)
+    // Navigation stores ChatRoute's properties in SavedStateHandle under their names.
+    private val documentId: String? = savedStateHandle[ChatRoute::documentId.name]
+    private val conversationId = MutableStateFlow<String?>(savedStateHandle[ChatRoute::conversationId.name])
     private val generation = MutableStateFlow<Generation>(Generation.Idle)
     private val error = MutableStateFlow<DocError?>(null)
     private var job: Job? = null

@@ -3,7 +3,6 @@ package com.manihq.docmind.feature.details
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.navigation.toRoute
 import com.manihq.docmind.domain.ingestion.ProcessingScheduler
 import com.manihq.docmind.domain.model.Document
 import com.manihq.docmind.domain.model.DocumentPage
@@ -30,10 +29,9 @@ class DocumentDetailViewModel(
     private val repository: DocumentRepository,
     private val scheduler: ProcessingScheduler,
 ) : ViewModel() {
-    private val route = savedStateHandle.toRoute<DocumentRoute>()
-    val documentId = route.id
+    val documentId: String = checkNotNull(savedStateHandle[DocumentRoute::id.name])
     /** Page to show first, e.g. when opened from a citation. */
-    val initialPage = route.page
+    val initialPage: Int = savedStateHandle[DocumentRoute::page.name] ?: 0
 
     private val deleted = MutableStateFlow(false)
     private val _message = MutableStateFlow<String?>(null)

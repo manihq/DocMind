@@ -3,7 +3,6 @@ package com.manihq.docmind.feature.study
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.navigation.toRoute
 import com.manihq.docmind.domain.model.AiProviderType
 import com.manihq.docmind.domain.model.Difficulty
 import com.manihq.docmind.domain.model.Flashcard
@@ -36,7 +35,7 @@ import kotlinx.coroutines.launch
 
 /** Shared generation state: progress, errors, provider info and consent handling. */
 abstract class StudyBaseViewModel(savedStateHandle: SavedStateHandle, documents: DocumentRepository, private val settings: SettingsRepository) : ViewModel() {
-    val documentId = savedStateHandle.toRoute<StudyRoute>().documentId
+    val documentId: String = checkNotNull(savedStateHandle[StudyRoute::documentId.name])
     val documentName: StateFlow<String> = documents.observeDocument(documentId).map { it?.name ?: "Document" }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
     val provider: StateFlow<AiProviderType> = settings.settings.map { it.aiProvider }
