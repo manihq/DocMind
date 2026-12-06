@@ -1,0 +1,10 @@
+-keepattributes *Annotation*, InnerClasses
+-keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
+-keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep,includedescriptorclasses class com.manihq.docmind.**$$serializer { *; }
+-keepclassmembers class com.manihq.docmind.** { *** Companion; }
+-keepclasseswithmembers class com.manihq.docmind.** { kotlinx.serialization.KSerializer serializer(...); }
+-dontwarn org.slf4j.**
+-dontwarn com.gemalto.jp2.**
+-dontwarn javax.xml.**
+-keep class com.tom_roush.pdfbox.** { *; }

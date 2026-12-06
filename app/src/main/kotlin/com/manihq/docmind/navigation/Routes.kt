@@ -1,0 +1,27 @@
+package com.manihq.docmind.navigation
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.ui.graphics.vector.ImageVector
+import kotlinx.serialization.Serializable
+
+@Serializable data object SplashRoute
+@Serializable data object OnboardingRoute
+@Serializable data object HomeRoute
+@Serializable data object LibraryRoute
+@Serializable data object SearchRoute
+@Serializable data object SettingsRoute
+
+enum class TopLevelDestination(val label: String, val selectedIcon: ImageVector, val icon: ImageVector, val route: Any) {
+    HOME("Home", Icons.Filled.Home, Icons.Outlined.Home, HomeRoute),
+    LIBRARY("Library", Icons.Filled.Folder, Icons.Outlined.Folder, LibraryRoute),
+    SEARCH("Search", Icons.Filled.Search, Icons.Outlined.Search, SearchRoute),
+    SETTINGS("Settings", Icons.Filled.Settings, Icons.Outlined.Settings, SettingsRoute),
+}

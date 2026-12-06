@@ -1,0 +1,13 @@
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.idea/
+*.iml
+.kotlin/
+captures/
+local.properties
+secrets.properties
+*.keystore
+*.jks
+google-services.json
+.DS_Store

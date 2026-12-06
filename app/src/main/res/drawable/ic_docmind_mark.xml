@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DocMind mark: a document with a spark, centred in the 108dp adaptive canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M40,30h20l12,12v34a4,4 0,0 1,-4 4h-28a4,4 0,0 1,-4 -4v-42a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#FFC7D2FE" android:pathData="M60,30v12h12z" />
+    <path android:fillColor="#FF4338CA" android:pathData="M42,52h20v3h-20zM42,59h24v3h-24zM42,66h16v3h-16z" />
+    <path android:fillColor="#FFF59E0B"
+        android:pathData="M70,58l2.2,5.8 5.8,2.2 -5.8,2.2 -2.2,5.8 -2.2,-5.8 -5.8,-2.2 5.8,-2.2z" />
+</vector>
