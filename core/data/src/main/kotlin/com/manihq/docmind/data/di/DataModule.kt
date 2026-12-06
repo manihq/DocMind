@@ -17,15 +17,25 @@ import com.manihq.docmind.data.ingestion.AndroidTextExtractor
 import com.manihq.docmind.data.work.DocMindWorkerFactory
 import com.manihq.docmind.data.work.WorkManagerProcessingScheduler
 import com.manihq.docmind.domain.ingestion.ChunkingConfig
-import com.manihq.docmind.domain.ingestion.IndexingStep
 import com.manihq.docmind.domain.ingestion.IngestionPipeline
 import com.manihq.docmind.domain.ingestion.ProcessingScheduler
 import com.manihq.docmind.domain.ingestion.TextChunker
 import com.manihq.docmind.domain.ingestion.TextExtractor
+import com.manihq.docmind.data.ai.SettingsEmbeddingProviders
+import com.manihq.docmind.data.db.toDomain
+import com.manihq.docmind.data.network.createHttpClient
+import com.manihq.docmind.data.vector.RoomVectorStore
+import com.manihq.docmind.domain.vector.DocumentIndexer
+import com.manihq.docmind.domain.vector.EmbeddingProviders
+import com.manihq.docmind.domain.vector.HashingEmbeddingProvider
+import com.manihq.docmind.domain.vector.KeywordIndex
+import com.manihq.docmind.domain.vector.SearchDocumentsUseCase
+import com.manihq.docmind.domain.vector.VectorStore
 import org.koin.android.ext.koin.androidContext
+import timber.log.Timber
 import org.koin.dsl.module
 
-/** Data-layer bindings. Grows phase by phase (ingestion, AI providers). */
+/** Data-layer bindings. [AiConfig] is provided by the app module (from BuildConfig). */
 val dataModule = module {
     single<Clock> { SystemClock }
     single<IdGenerator> { UuidIdGenerator }
@@ -39,7 +49,18 @@ val dataModule = module {
     single { ChunkingConfig() }
     single { TextChunker(get()) }
     single<TextExtractor> { AndroidTextExtractor(androidContext()) }
-    single { IngestionPipeline(get(), get(), get(), getOrNull<IndexingStep>()) }
+    single { IngestionPipeline(get(), get(), get(), get<DocumentIndexer>()) }
     single { DocMindWorkerFactory { get() } }
     single<ProcessingScheduler> { WorkManagerProcessingScheduler(WorkManager.getInstance(androidContext())) }
+
+    // Embeddings & vector search
+    single { createHttpClient() }
+    single<VectorStore> { RoomVectorStore(get<DocMindDatabase>().embeddingDao()) }
+    single<EmbeddingProviders> { SettingsEmbeddingProviders(HashingEmbeddingProvider(), get(), get(), get()) }
+    single { DocumentIndexer(get(), get(), get()) { message -> Timber.w("Remote embeddings skipped: %s", message) } }
+    single<KeywordIndex> {
+        val dao = get<DocMindDatabase>().contentDao()
+        KeywordIndex { query, documentId, limit -> dao.searchChunks(query, documentId, limit).map { it.toDomain() } }
+    }
+    single { SearchDocumentsUseCase(get(), get(), get(), get()) }
 }

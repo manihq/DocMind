@@ -108,8 +108,11 @@ interface EmbeddingDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(embeddings: List<EmbeddingEntity>)
 
-    @Query("SELECT * FROM embeddings WHERE modelId = :modelId AND (:documentIdsEmpty = 1 OR documentId IN (:documentIds))")
-    suspend fun getForSearch(modelId: String, documentIds: List<String>, documentIdsEmpty: Boolean): List<EmbeddingEntity>
+    @Query("SELECT DISTINCT documentId FROM embeddings WHERE modelId = :modelId AND (:documentIdsEmpty = 1 OR documentId IN (:documentIds))")
+    suspend fun documentsWithVectors(modelId: String, documentIds: List<String>, documentIdsEmpty: Boolean): List<String>
+
+    @Query("SELECT * FROM embeddings WHERE modelId = :modelId AND documentId IN (:documentIds)")
+    suspend fun getForDocuments(modelId: String, documentIds: List<String>): List<EmbeddingEntity>
 
     @Query("DELETE FROM embeddings WHERE documentId = :documentId")
     suspend fun deleteForDocument(documentId: String)

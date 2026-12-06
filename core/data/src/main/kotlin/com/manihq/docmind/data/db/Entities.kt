@@ -55,14 +55,14 @@ data class DocumentChunkEntity(
     val endOffset: Int,
 )
 
-/** One vector per chunk. [documentId] is denormalised so search can filter without a join. */
+/** One vector per chunk per embedding model. [documentId] is denormalised so search can filter without a join. */
 @Entity(
     tableName = "embeddings",
     foreignKeys = [
         ForeignKey(entity = DocumentChunkEntity::class, parentColumns = ["id"], childColumns = ["chunkId"], onDelete = ForeignKey.CASCADE),
         ForeignKey(entity = DocumentEntity::class, parentColumns = ["id"], childColumns = ["documentId"], onDelete = ForeignKey.CASCADE),
     ],
-    indices = [Index(value = ["chunkId"], unique = true), Index("documentId"), Index("modelId")],
+    indices = [Index(value = ["chunkId", "modelId"], unique = true), Index("documentId", "modelId")],
 )
 data class EmbeddingEntity(
     @PrimaryKey val id: String,
