@@ -21,6 +21,11 @@ import kotlinx.serialization.Serializable
 /** [page] > 0 scrolls to that page (used by citations). */
 @Serializable data class DocumentRoute(val id: String, val page: Int = 0)
 /** [documentId] null = ask across all ready documents; [conversationId] null = new conversation. */
+/** Summary, flashcards or quiz for one document; [tool] is a [StudyTool] name. */
+@Serializable data class StudyRoute(val documentId: String, val tool: String)
+
+enum class StudyTool(val label: String) { SUMMARY("Summary"), FLASHCARDS("Flashcards"), QUIZ("Quiz") }
+
 @Serializable data class ChatRoute(val documentId: String? = null, val conversationId: String? = null)
 
 enum class TopLevelDestination(val label: String, val selectedIcon: ImageVector, val icon: ImageVector, val route: Any) {

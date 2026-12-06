@@ -100,7 +100,7 @@ class MockLlmClient(private val tokenDelayMillis: Long = 12) : LlmClient {
             val shift = i % options.size
             val rotated = options.drop(shift) + options.take(shift)
             buildJsonObject {
-                put("question", "Which statement appears in the document (page ${block.pageNumber})?")
+                put("question", "${i + 1}. Which statement appears in the document (page ${block.pageNumber})?")
                 put("options", buildJsonArray { rotated.forEach { add(JsonPrimitive(it)) } })
                 put("correctIndex", rotated.indexOf(s))
                 put("explanation", "This sentence is taken from page ${block.pageNumber}.")

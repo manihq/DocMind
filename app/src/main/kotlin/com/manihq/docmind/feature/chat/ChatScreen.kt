@@ -28,7 +28,6 @@ import androidx.compose.material.icons.outlined.QuestionAnswer
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,6 +73,7 @@ import com.manihq.docmind.domain.model.ChatMessage
 import com.manihq.docmind.domain.model.EvidenceLevel
 import com.manihq.docmind.domain.model.MessageRole
 import com.manihq.docmind.domain.util.DocError
+import com.manihq.docmind.feature.common.ConsentDialog
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -272,21 +272,3 @@ private fun Composer(value: String, onValueChange: (String) -> Unit, busy: Boole
         }
     }
 }
-
-@Composable
-private fun ConsentDialog(provider: AiProviderType, onAllow: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Outlined.CloudUpload, contentDescription = null) },
-        title = { Text("Send excerpts to ${provider.label}?") },
-        text = {
-            Text(
-                "To answer, DocMind sends your question and the most relevant excerpts (not whole files) to ${provider.label}. " +
-                    "You can turn this off in Settings at any time, or switch to the offline demo.",
-            )
-        },
-        confirmButton = { TextButton(onClick = onAllow) { Text("Allow") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Not now") } },
-    )
-}
-

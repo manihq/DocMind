@@ -29,6 +29,11 @@ import com.manihq.docmind.feature.details.DocumentDetailScreen
 import com.manihq.docmind.feature.home.HomeScreen
 import com.manihq.docmind.feature.library.LibraryScreen
 import com.manihq.docmind.feature.onboarding.OnboardingScreen
+import com.manihq.docmind.feature.search.SearchScreen
+import com.manihq.docmind.feature.study.FlashcardsScreen
+import com.manihq.docmind.feature.study.QuizScreen
+import com.manihq.docmind.feature.study.SummaryScreen
+import androidx.navigation.toRoute
 import com.manihq.docmind.feature.onboarding.SplashScreen
 import com.manihq.docmind.feature.shell.ShellScreen
 
@@ -85,8 +90,19 @@ fun DocMindNavHost(onboardingCompleted: Boolean, navController: NavHostControlle
             composable<DocumentRoute> {
                 DocumentDetailScreen(
                     onBack = { navController.popBackStack() },
-                    actions = DocumentActions(onChat = { navController.navigate(ChatRoute(documentId = it)) }),
+                    actions = DocumentActions(
+                        onChat = { navController.navigate(ChatRoute(documentId = it)) },
+                        extra = StudyTool.entries.map { tool -> tool.label to { id: String -> navController.navigate(StudyRoute(id, tool.name)) } },
+                    ),
                 )
+            }
+            composable<StudyRoute> { entry ->
+                val back = { navController.popBackStack(); Unit }
+                when (StudyTool.valueOf(entry.toRoute<StudyRoute>().tool)) {
+                    StudyTool.SUMMARY -> SummaryScreen(onBack = back)
+                    StudyTool.FLASHCARDS -> FlashcardsScreen(onBack = back)
+                    StudyTool.QUIZ -> QuizScreen(onBack = back)
+                }
             }
             composable<ChatRoute> {
                 ChatScreen(
@@ -94,7 +110,7 @@ fun DocMindNavHost(onboardingCompleted: Boolean, navController: NavHostControlle
                     onOpenCitation = { doc, page -> navController.navigate(DocumentRoute(doc, page)) },
                 )
             }
-            composable<SearchRoute> { ShellScreen(TopLevelDestination.SEARCH) }
+            composable<SearchRoute> { SearchScreen(onOpenResult = { doc, page -> navController.navigate(DocumentRoute(doc, page)) }) }
             composable<SettingsRoute> { ShellScreen(TopLevelDestination.SETTINGS) }
         }
     }

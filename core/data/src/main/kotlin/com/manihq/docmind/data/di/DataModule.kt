@@ -33,6 +33,9 @@ import com.manihq.docmind.domain.vector.SearchDocumentsUseCase
 import com.manihq.docmind.domain.vector.VectorStore
 import com.manihq.docmind.data.ai.SettingsLlmProviders
 import com.manihq.docmind.data.repository.RoomConversationRepository
+import com.manihq.docmind.data.repository.RoomStudyRepository
+import com.manihq.docmind.domain.repository.StudyRepository
+import com.manihq.docmind.domain.study.StudyGenerator
 import com.manihq.docmind.domain.ai.LlmProviders
 import com.manihq.docmind.domain.rag.ContextBuilder
 import com.manihq.docmind.domain.rag.RagChatUseCase
@@ -77,4 +80,8 @@ val dataModule = module {
     single { Retriever(get(), get()) }
     single { ContextBuilder() }
     single { RagChatUseCase(get(), get(), get(), get(), get(), get()) }
+
+    // Study tools
+    single<StudyRepository> { RoomStudyRepository(get()) }
+    single { StudyGenerator(get(), get(), get(), get(), get()) }
 }

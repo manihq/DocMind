@@ -8,6 +8,10 @@ import com.manihq.docmind.feature.details.DocumentDetailViewModel
 import com.manihq.docmind.feature.home.HomeViewModel
 import com.manihq.docmind.feature.library.LibraryViewModel
 import com.manihq.docmind.feature.onboarding.OnboardingViewModel
+import com.manihq.docmind.feature.search.SearchViewModel
+import com.manihq.docmind.feature.study.FlashcardsViewModel
+import com.manihq.docmind.feature.study.QuizViewModel
+import com.manihq.docmind.feature.study.SummaryViewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
@@ -19,4 +23,8 @@ val appModule = module {
     viewModelOf(::LibraryViewModel)
     viewModelOf(::DocumentDetailViewModel)
     viewModelOf(::ChatViewModel)
+    viewModelOf(::SearchViewModel)
+    viewModelOf(::SummaryViewModel)
+    viewModelOf(::FlashcardsViewModel)
+    viewModelOf(::QuizViewModel)
 }
