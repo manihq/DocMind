@@ -31,6 +31,13 @@ import com.manihq.docmind.domain.vector.HashingEmbeddingProvider
 import com.manihq.docmind.domain.vector.KeywordIndex
 import com.manihq.docmind.domain.vector.SearchDocumentsUseCase
 import com.manihq.docmind.domain.vector.VectorStore
+import com.manihq.docmind.data.ai.SettingsLlmProviders
+import com.manihq.docmind.data.repository.RoomConversationRepository
+import com.manihq.docmind.domain.ai.LlmProviders
+import com.manihq.docmind.domain.rag.ContextBuilder
+import com.manihq.docmind.domain.rag.RagChatUseCase
+import com.manihq.docmind.domain.rag.Retriever
+import com.manihq.docmind.domain.repository.ConversationRepository
 import org.koin.android.ext.koin.androidContext
 import timber.log.Timber
 import org.koin.dsl.module
@@ -63,4 +70,11 @@ val dataModule = module {
         KeywordIndex { query, documentId, limit -> dao.searchChunks(query, documentId, limit).map { it.toDomain() } }
     }
     single { SearchDocumentsUseCase(get(), get(), get(), get()) }
+
+    // RAG
+    single<ConversationRepository> { RoomConversationRepository(get(), get(), get()) }
+    single<LlmProviders> { SettingsLlmProviders(get(), get(), get()) }
+    single { Retriever(get(), get()) }
+    single { ContextBuilder() }
+    single { RagChatUseCase(get(), get(), get(), get(), get(), get()) }
 }
