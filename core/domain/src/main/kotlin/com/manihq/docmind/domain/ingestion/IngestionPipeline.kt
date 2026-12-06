@@ -74,4 +74,5 @@ interface ProcessingScheduler {
     /** Cancels any running work and starts again from extraction. */
     fun retry(documentId: String)
     fun cancel(documentId: String)
+    fun cancelAll()
 }

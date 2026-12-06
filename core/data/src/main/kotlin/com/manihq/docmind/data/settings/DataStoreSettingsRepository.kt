@@ -43,7 +43,15 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
     }
 
     override suspend fun setThemeMode(mode: ThemeMode) { store.edit { it[THEME] = mode.name } }
-    override suspend fun setAiProvider(provider: AiProviderType) { store.edit { it[PROVIDER] = provider.name } }
+    /** Consent is given per provider, so switching providers asks again before anything is sent. */
+    override suspend fun setAiProvider(provider: AiProviderType) {
+        store.edit {
+            if (it[PROVIDER] != provider.name) it[CONSENT] = false
+            it[PROVIDER] = provider.name
+        }
+    }
+
+    override suspend fun setUserName(name: String) { store.edit { it[NAME] = name.trim().take(40) } }
     override suspend fun setRemoteAiConsent(granted: Boolean) { store.edit { it[CONSENT] = granted } }
 
     private companion object {

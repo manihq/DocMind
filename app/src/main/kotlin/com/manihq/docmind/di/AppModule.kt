@@ -8,7 +8,9 @@ import com.manihq.docmind.feature.details.DocumentDetailViewModel
 import com.manihq.docmind.feature.home.HomeViewModel
 import com.manihq.docmind.feature.library.LibraryViewModel
 import com.manihq.docmind.feature.onboarding.OnboardingViewModel
+import com.manihq.docmind.feature.history.HistoryViewModel
 import com.manihq.docmind.feature.search.SearchViewModel
+import com.manihq.docmind.feature.settings.SettingsViewModel
 import com.manihq.docmind.feature.study.FlashcardsViewModel
 import com.manihq.docmind.feature.study.QuizViewModel
 import com.manihq.docmind.feature.study.SummaryViewModel
@@ -27,4 +29,6 @@ val appModule = module {
     viewModelOf(::SummaryViewModel)
     viewModelOf(::FlashcardsViewModel)
     viewModelOf(::QuizViewModel)
+    viewModelOf(::SettingsViewModel)
+    viewModelOf(::HistoryViewModel)
 }

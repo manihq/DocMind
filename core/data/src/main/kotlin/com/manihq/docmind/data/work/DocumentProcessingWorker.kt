@@ -44,6 +44,10 @@ class WorkManagerProcessingScheduler(private val workManager: WorkManager) : Pro
         workManager.cancelUniqueWork(DocumentProcessingWorker.uniqueName(documentId))
     }
 
+    override fun cancelAll() {
+        workManager.cancelAllWorkByTag(TAG)
+    }
+
     /** Unique work per document: KEEP prevents duplicate indexing of the same document. */
     private fun schedule(documentId: String, policy: ExistingWorkPolicy) {
         val request = OneTimeWorkRequestBuilder<DocumentProcessingWorker>()

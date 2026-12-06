@@ -15,4 +15,5 @@ interface ConversationRepository {
     suspend fun saveMessage(message: ChatMessage)
     suspend fun deleteMessage(id: String)
     suspend fun deleteConversation(id: String)
+    suspend fun deleteAll()
 }

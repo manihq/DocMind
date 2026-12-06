@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.QuestionAnswer
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Stop
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -118,6 +119,15 @@ fun ChatScreen(onBack: () -> Unit, onOpenCitation: (documentId: String, page: In
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
             ProviderBanner(state.provider, state.remoteConsent)
+            if (state.offlineBlocked) {
+                Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.WifiOff, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("You're offline. ${state.provider.label} needs a connection; switch to the offline demo in Settings or try again later.", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -177,7 +187,7 @@ fun ChatScreen(onBack: () -> Unit, onOpenCitation: (documentId: String, page: In
                 value = input,
                 onValueChange = { input = it },
                 busy = state.isBusy,
-                enabled = state.document != null || state.readyDocuments > 0,
+                enabled = (state.document != null || state.readyDocuments > 0) && !state.offlineBlocked,
                 onSend = { viewModel.send(input); input = "" },
                 onStop = viewModel::stop,
             )

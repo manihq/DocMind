@@ -11,4 +11,5 @@ interface SettingsRepository {
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setAiProvider(provider: AiProviderType)
     suspend fun setRemoteAiConsent(granted: Boolean)
+    suspend fun setUserName(name: String)
 }

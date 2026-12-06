@@ -35,7 +35,8 @@ import com.manihq.docmind.feature.study.QuizScreen
 import com.manihq.docmind.feature.study.SummaryScreen
 import androidx.navigation.toRoute
 import com.manihq.docmind.feature.onboarding.SplashScreen
-import com.manihq.docmind.feature.shell.ShellScreen
+import com.manihq.docmind.feature.history.HistoryScreen
+import com.manihq.docmind.feature.settings.SettingsScreen
 
 @Composable
 fun DocMindNavHost(onboardingCompleted: Boolean, navController: NavHostController = rememberNavController()) {
@@ -84,6 +85,7 @@ fun DocMindNavHost(onboardingCompleted: Boolean, navController: NavHostControlle
                     onAskAll = { navController.navigate(ChatRoute()) },
                     onOpenConversation = { navController.navigate(ChatRoute(it.documentId, it.id)) },
                     onSearch = { navController.navigateToTab(TopLevelDestination.SEARCH) },
+                    onOpenHistory = { navController.navigate(HistoryRoute) },
                 )
             }
             composable<LibraryRoute> { LibraryScreen(onOpenDocument = { navController.navigate(DocumentRoute(it)) }) }
@@ -111,7 +113,10 @@ fun DocMindNavHost(onboardingCompleted: Boolean, navController: NavHostControlle
                 )
             }
             composable<SearchRoute> { SearchScreen(onOpenResult = { doc, page -> navController.navigate(DocumentRoute(doc, page)) }) }
-            composable<SettingsRoute> { ShellScreen(TopLevelDestination.SETTINGS) }
+            composable<SettingsRoute> { SettingsScreen(onOpenHistory = { navController.navigate(HistoryRoute) }) }
+            composable<HistoryRoute> {
+                HistoryScreen(onBack = { navController.popBackStack() }, onOpen = { navController.navigate(ChatRoute(it.documentId, it.id)) })
+            }
         }
     }
 }

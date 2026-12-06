@@ -34,6 +34,8 @@ import com.manihq.docmind.domain.vector.VectorStore
 import com.manihq.docmind.data.ai.SettingsLlmProviders
 import com.manihq.docmind.data.repository.RoomConversationRepository
 import com.manihq.docmind.data.repository.RoomStudyRepository
+import com.manihq.docmind.data.system.ConnectivityObserver
+import com.manihq.docmind.data.system.PrivacyManager
 import com.manihq.docmind.domain.repository.StudyRepository
 import com.manihq.docmind.domain.study.StudyGenerator
 import com.manihq.docmind.domain.ai.LlmProviders
@@ -84,4 +86,8 @@ val dataModule = module {
     // Study tools
     single<StudyRepository> { RoomStudyRepository(get()) }
     single { StudyGenerator(get(), get(), get(), get(), get()) }
+
+    // System
+    single { ConnectivityObserver(androidContext()) }
+    single { PrivacyManager(get(), get(), get(), get(), get()) }
 }

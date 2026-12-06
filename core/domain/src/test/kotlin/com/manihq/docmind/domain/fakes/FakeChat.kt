@@ -27,6 +27,7 @@ class FakeConversationRepository : ConversationRepository {
     override suspend fun saveMessage(message: ChatMessage) { messages.value = messages.value.filterNot { it.id == message.id } + message }
     override suspend fun deleteMessage(id: String) { messages.value = messages.value.filterNot { it.id == id } }
     override suspend fun deleteConversation(id: String) { conversations -= id; messages.value = messages.value.filterNot { it.conversationId == id } }
+    override suspend fun deleteAll() { conversations.clear(); messages.value = emptyList() }
 }
 
 /** Scripted LLM: streams [chunks], optionally fails after them or hangs forever (to test cancellation). */

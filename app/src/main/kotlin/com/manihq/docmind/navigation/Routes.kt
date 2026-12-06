@@ -18,6 +18,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object LibraryRoute
 @Serializable data object SearchRoute
 @Serializable data object SettingsRoute
+@Serializable data object HistoryRoute
 /** [page] > 0 scrolls to that page (used by citations). */
 @Serializable data class DocumentRoute(val id: String, val page: Int = 0)
 /** [documentId] null = ask across all ready documents; [conversationId] null = new conversation. */

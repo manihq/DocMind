@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.manihq.docmind.data.repository.RoomConversationRepository
+import com.manihq.docmind.data.system.ConnectivityObserver
 import com.manihq.docmind.domain.model.AiProviderType
 import com.manihq.docmind.domain.model.ChatMessage
 import com.manihq.docmind.domain.model.Document
@@ -51,9 +52,12 @@ data class ChatUiState(
     val remoteConsent: Boolean = false,
     val error: DocError? = null,
     val suggestions: List<String> = emptyList(),
+    val online: Boolean = true,
 ) {
     val isBusy get() = generation != Generation.Idle
     val needsConsent get() = provider.requiresNetwork && !remoteConsent
+    /** Remote providers can't answer offline; the offline demo still can. */
+    val offlineBlocked get() = provider.requiresNetwork && !online
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -63,6 +67,7 @@ class ChatViewModel(
     private val conversations: ConversationRepository,
     private val documents: DocumentRepository,
     private val settings: SettingsRepository,
+    connectivity: ConnectivityObserver,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<ChatRoute>()
     private val documentId: String? = route.documentId
@@ -77,8 +82,8 @@ class ChatViewModel(
 
     val state: StateFlow<ChatUiState> = combine(
         combine(document, ready, messages) { d, r, m -> Triple(d, r, m) },
-        generation, settings.settings, error,
-    ) { (doc, readyDocs, msgs), gen, s, err ->
+        generation, combine(settings.settings, connectivity.isOnline) { s, o -> s to o }, error,
+    ) { (doc, readyDocs, msgs), gen, (s, online), err ->
         ChatUiState(
             title = doc?.name ?: "Ask your documents",
             document = doc,
@@ -90,6 +95,7 @@ class ChatViewModel(
             remoteConsent = s.remoteAiConsent,
             error = err,
             suggestions = if (msgs.isEmpty()) suggestions(doc) else emptyList(),
+            online = online,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChatUiState())
 

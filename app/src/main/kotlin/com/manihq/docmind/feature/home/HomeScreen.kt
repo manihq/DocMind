@@ -97,6 +97,7 @@ fun HomeScreen(
     onAskAll: () -> Unit,
     onOpenConversation: (Conversation) -> Unit,
     onSearch: () -> Unit,
+    onOpenHistory: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
     library: LibraryViewModel = koinViewModel(),
 ) {
@@ -137,7 +138,7 @@ fun HomeScreen(
                 items(state.processing, key = { "p-${it.id}" }) { doc -> DocRow(doc, onOpenDocument, { library.toggleFavorite(it) }) }
             }
             if (state.conversations.isNotEmpty()) {
-                item { SectionTitle("Continue chatting") }
+                item { SectionTitle("Continue chatting", action = { androidx.compose.material3.TextButton(onClick = onOpenHistory) { Text("See all") } }) }
                 items(state.conversations, key = { "c-${it.id}" }) { conv ->
                     DocCard(onClick = { onOpenConversation(conv) }, modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

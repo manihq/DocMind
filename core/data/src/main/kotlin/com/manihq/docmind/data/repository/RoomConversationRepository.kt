@@ -72,6 +72,7 @@ class RoomConversationRepository(
 
     override suspend fun deleteMessage(id: String) = chat.deleteMessage(id)
     override suspend fun deleteConversation(id: String) = chat.deleteConversation(id)
+    override suspend fun deleteAll() = chat.deleteAllConversations()
 
     private fun MessageWithCitations.toDomain(names: Map<String, String>) = ChatMessage(
         id = message.id,

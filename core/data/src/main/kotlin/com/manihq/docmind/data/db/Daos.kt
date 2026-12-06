@@ -154,6 +154,9 @@ interface ChatDao {
     @Query("DELETE FROM conversations WHERE id = :id")
     suspend fun deleteConversation(id: String)
 
+    @Query("DELETE FROM conversations")
+    suspend fun deleteAllConversations()
+
     @Transaction
     @Query("SELECT * FROM chat_messages WHERE conversationId = :conversationId ORDER BY createdAt")
     fun observeMessages(conversationId: String): Flow<List<MessageWithCitations>>
