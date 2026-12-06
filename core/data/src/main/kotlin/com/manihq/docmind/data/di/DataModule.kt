@@ -12,6 +12,16 @@ import com.manihq.docmind.domain.util.Clock
 import com.manihq.docmind.domain.util.IdGenerator
 import com.manihq.docmind.domain.util.SystemClock
 import com.manihq.docmind.domain.util.UuidIdGenerator
+import androidx.work.WorkManager
+import com.manihq.docmind.data.ingestion.AndroidTextExtractor
+import com.manihq.docmind.data.work.DocMindWorkerFactory
+import com.manihq.docmind.data.work.WorkManagerProcessingScheduler
+import com.manihq.docmind.domain.ingestion.ChunkingConfig
+import com.manihq.docmind.domain.ingestion.IndexingStep
+import com.manihq.docmind.domain.ingestion.IngestionPipeline
+import com.manihq.docmind.domain.ingestion.ProcessingScheduler
+import com.manihq.docmind.domain.ingestion.TextChunker
+import com.manihq.docmind.domain.ingestion.TextExtractor
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -24,4 +34,12 @@ val dataModule = module {
     single { FileStorage(androidContext()) }
     single<DocumentRepository> { RoomDocumentRepository(get(), get(), get()) }
     single<DocumentImporter> { AndroidDocumentImporter(androidContext().contentResolver, get(), get(), get(), get()) }
+
+    // Ingestion
+    single { ChunkingConfig() }
+    single { TextChunker(get()) }
+    single<TextExtractor> { AndroidTextExtractor(androidContext()) }
+    single { IngestionPipeline(get(), get(), get(), getOrNull<IndexingStep>()) }
+    single { DocMindWorkerFactory { get() } }
+    single<ProcessingScheduler> { WorkManagerProcessingScheduler(WorkManager.getInstance(androidContext())) }
 }
