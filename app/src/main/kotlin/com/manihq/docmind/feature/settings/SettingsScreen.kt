@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Icon
@@ -56,6 +57,8 @@ import com.manihq.docmind.designsystem.component.DocCard
 import com.manihq.docmind.designsystem.component.StatusChip
 import com.manihq.docmind.designsystem.component.StatusTone
 import com.manihq.docmind.designsystem.theme.Spacing
+import com.manihq.docmind.domain.ingestion.ProcessingScheduler
+import com.manihq.docmind.domain.vector.RemoteIndexStatus
 import com.manihq.docmind.domain.AppInfo
 import com.manihq.docmind.domain.model.AiProviderType
 import com.manihq.docmind.domain.model.AppSettings
@@ -67,6 +70,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -76,6 +81,8 @@ class SettingsViewModel(
     private val privacy: PrivacyManager,
     private val config: AiConfig,
     connectivity: ConnectivityObserver,
+    private val indexStatus: RemoteIndexStatus,
+    private val scheduler: ProcessingScheduler,
 ) : ViewModel() {
     val state: StateFlow<AppSettings> = settings.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings(onboardingCompleted = true))
     val online: StateFlow<Boolean> = connectivity.isOnline.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
@@ -83,6 +90,10 @@ class SettingsViewModel(
     val storage: StateFlow<Long> = _storage.asStateFlow()
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
+
+    /** Ready documents without vectors from the current remote embedding model (they use the on-device index). */
+    private val _needsReindex = MutableStateFlow<List<String>>(emptyList())
+    val needsReindex: StateFlow<List<String>> = _needsReindex.asStateFlow()
 
     /** Providers offered in this build. Direct Gemini access exists only in debug builds. */
     val providers: List<AiProviderType> = AiProviderType.entries.filter { it != AiProviderType.GEMINI_DEV || BuildConfig.DEBUG }
@@ -93,7 +104,25 @@ class SettingsViewModel(
         AiProviderType.GEMINI_DEV -> config.geminiDevApiKey.isNotBlank()
     }
 
-    init { refreshStorage() }
+    init {
+        refreshStorage()
+        // Provider and consent decide which remote model applies, so re-check whenever they change.
+        viewModelScope.launch {
+            settings.settings.map { it.aiProvider to it.remoteAiConsent }.distinctUntilChanged().collect { refreshReindex() }
+        }
+    }
+
+    private suspend fun refreshReindex() {
+        _needsReindex.value = runCatching { indexStatus.documentsNeedingReindex() }.getOrDefault(emptyList())
+    }
+
+    /** Queues the documents for processing again; indexing adds vectors for the current remote model. */
+    fun reindex() = viewModelScope.launch {
+        val ids = _needsReindex.value
+        ids.forEach(scheduler::enqueue)
+        _needsReindex.value = emptyList()
+        _message.value = "Re-indexing ${ids.size} document${if (ids.size == 1) "" else "s"} in the background."
+    }
 
     fun refreshStorage() = viewModelScope.launch { _storage.value = privacy.storageBytes() }
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { settings.setThemeMode(mode) }
@@ -123,6 +152,7 @@ fun SettingsScreen(onOpenHistory: () -> Unit, viewModel: SettingsViewModel = koi
     val online by viewModel.online.collectAsStateWithLifecycle()
     val storage by viewModel.storage.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val needsReindex by viewModel.needsReindex.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var confirmClearChats by remember { mutableStateOf(false) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
@@ -188,6 +218,24 @@ fun SettingsScreen(onOpenHistory: () -> Unit, viewModel: SettingsViewModel = koi
                             }
                             Switch(checked = settings.remoteAiConsent, onCheckedChange = null)
                         }
+                    }
+                    if (needsReindex.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        val count = needsReindex.size
+                        Text(
+                            "$count document${if (count == 1) " isn't" else "s aren't"} indexed with ${settings.aiProvider.label} yet, " +
+                                "so search uses the on-device model for ${if (count == 1) "it" else "them"}.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        DocButton(
+                            "Re-index $count document${if (count == 1) "" else "s"}",
+                            onClick = viewModel::reindex,
+                            style = DocButtonStyle.Tonal,
+                            icon = Icons.Outlined.Refresh,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }

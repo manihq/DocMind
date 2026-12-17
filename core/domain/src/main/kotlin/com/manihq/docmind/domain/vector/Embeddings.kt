@@ -18,6 +18,12 @@ interface EmbeddingProvider {
     val maxBatchSize: Int
     val isRemote: Boolean
     suspend fun embed(texts: List<String>, task: EmbeddingTask): Outcome<List<FloatArray>>
+
+    /**
+     * The model id that new vectors would be stored under right now, or null if it can't be determined (e.g. a
+     * remote service is unreachable). Fixed for most providers; a backend can change its model at any time.
+     */
+    suspend fun currentModelId(): String? = modelId
 }
 
 /** Batching + normalisation + validation around any [EmbeddingProvider]. */

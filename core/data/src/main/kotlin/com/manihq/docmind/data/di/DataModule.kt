@@ -29,6 +29,7 @@ import com.manihq.docmind.domain.vector.DocumentIndexer
 import com.manihq.docmind.domain.vector.EmbeddingProviders
 import com.manihq.docmind.domain.vector.HashingEmbeddingProvider
 import com.manihq.docmind.domain.vector.KeywordIndex
+import com.manihq.docmind.domain.vector.RemoteIndexStatus
 import com.manihq.docmind.domain.vector.SearchDocumentsUseCase
 import com.manihq.docmind.domain.vector.VectorStore
 import com.manihq.docmind.data.ai.SettingsLlmProviders
@@ -75,6 +76,7 @@ val dataModule = module {
         KeywordIndex { query, documentId, limit -> dao.searchChunks(query, documentId, limit).map { it.toDomain() } }
     }
     single { SearchDocumentsUseCase(get(), get(), get(), get()) }
+    single { RemoteIndexStatus(get(), get(), get()) }
 
     // RAG
     single<ConversationRepository> { RoomConversationRepository(get(), get(), get()) }

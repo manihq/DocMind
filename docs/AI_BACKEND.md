@@ -96,14 +96,24 @@ with `"json": true`; the app validates the JSON and retries once with the valida
 { "texts": ["chunk one", "chunk two"], "task": "DOCUMENT" }
 ```
 
-`task` is `DOCUMENT` for indexing or `QUERY` for search queries. Response:
+`task` is exactly `DOCUMENT` for indexing or `QUERY` for search queries (upper case; the reference server also
+accepts lower case from older app builds). It selects Gemini's asymmetric `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY`
+embeddings, so sending the wrong value quietly lowers search quality. Response:
 
 ```json
 { "model": "gemini-embedding-001-768", "vectors": [[0.01, -0.2, ...], [...]] }
 ```
 
-`model` identifies the vector space. The app stores vectors per model id and never compares vectors from different
-models. Remote embeddings are optional: on-device embeddings are always created, so search works offline.
+`model` identifies the vector space (model and dimensionality). The app stores every vector under
+`backend:<model>` and never compares vectors from different models. Remote embeddings are optional: on-device
+embeddings are always created, so search works offline.
+
+### `GET /v1/embeddings/model`
+
+Response: `{ "model": "gemini-embedding-001-768" }`, the same value `POST /v1/embeddings` returns. The app reads it
+before searching, so it knows whether documents were indexed with the current model. When the model changes,
+documents indexed with the old one are listed under Settings → AI provider for re-indexing, and search uses the
+on-device index for them until then.
 
 ### Errors
 

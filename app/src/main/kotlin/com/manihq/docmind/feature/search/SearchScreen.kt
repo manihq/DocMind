@@ -71,6 +71,8 @@ data class SearchUiState(
     val modelLabel: String? = null,
     val error: DocError? = null,
     val searched: Boolean = false,
+    /** E.g. "Searched with the on-device model: not every document is indexed with …". */
+    val notice: String? = null,
 )
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -86,7 +88,7 @@ class SearchViewModel(private val search: SearchDocumentsUseCase) : ViewModel() 
                 val result = if (m == SearchMode.SEMANTIC) search.semantic(q) else search.keyword(q)
                 emit(
                     when (result) {
-                        is Outcome.Success -> SearchUiState(query.value, m, false, result.value.hits, result.value.modelLabel, null, true)
+                        is Outcome.Success -> SearchUiState(query.value, m, false, result.value.hits, result.value.modelLabel, null, true, result.value.notice)
                         is Outcome.Failure -> SearchUiState(query.value, m, error = result.error, searched = true)
                     },
                 )
@@ -143,6 +145,9 @@ fun SearchScreen(onOpenResult: (documentId: String, page: Int) -> Unit, viewMode
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            state.notice?.let { notice ->
+                if (mode == SearchMode.SEMANTIC) item { Text(notice, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) }
             }
             when {
                 state.loading -> item { DocLoading(Modifier.fillMaxWidth(), "Searching") }
