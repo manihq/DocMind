@@ -10,6 +10,7 @@ import com.manihq.docmind.domain.vector.EmbeddingProviders
 import com.manihq.docmind.domain.vector.EmbeddingTask
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -17,25 +18,59 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 
 // region Backend proxy (production)
 
 @Serializable data class BackendEmbeddingRequest(val texts: List<String>, val task: String)
 @Serializable data class BackendEmbeddingResponse(val model: String, val vectors: List<List<Float>>)
+@Serializable data class BackendModelResponse(val model: String)
 
-/** Calls `POST {backend}/v1/embeddings`; see docs/AI_BACKEND.md for the contract. */
-class BackendEmbeddingProvider(private val client: HttpClient, private val baseUrl: String) : EmbeddingProvider {
-    override val modelId = "backend-embeddings"
+/** The backend's current embedding model, remembered across provider instances for one backend URL. */
+class BackendModelCache {
+    @Volatile var model: String? = null
+}
+
+/**
+ * Calls `POST {backend}/v1/embeddings`; see docs/AI_BACKEND.md for the contract.
+ *
+ * Vectors are stored under `backend:<model>`, where `<model>` is what the backend reports (model and
+ * dimensionality), so a model change on the server never mixes incompatible vectors.
+ */
+class BackendEmbeddingProvider(
+    private val client: HttpClient,
+    private val baseUrl: String,
+    private val cache: BackendModelCache = BackendModelCache(),
+) : EmbeddingProvider {
+    override val modelId: String get() = cache.model?.let(::idFor) ?: UNKNOWN_MODEL_ID
     override val label = "Backend embeddings (Gemini)"
     override val maxBatchSize = 64
     override val isRemote = true
 
     override suspend fun embed(texts: List<String>, task: EmbeddingTask): Outcome<List<FloatArray>> = remoteCall {
-        client.post("${baseUrl.trimEnd('/')}/v1/embeddings") {
+        val response = client.post("${baseUrl.trimEnd('/')}/v1/embeddings") {
             contentType(ContentType.Application.Json)
-            setBody(BackendEmbeddingRequest(texts, task.name.lowercase()))
-        }.body<BackendEmbeddingResponse>().vectors.map { it.toFloatArray() }
+            // Upper case, exactly as documented: "DOCUMENT" or "QUERY".
+            setBody(BackendEmbeddingRequest(texts, task.name))
+        }.body<BackendEmbeddingResponse>()
+        cache.model = response.model
+        response.vectors.map { it.toFloatArray() }
+    }
+
+    /** Asks `GET {backend}/v1/embeddings/model` once per backend; null when it can't be reached. */
+    override suspend fun currentModelId(): String? {
+        cache.model?.let { return idFor(it) }
+        val model = remoteCall { client.get("${baseUrl.trimEnd('/')}/v1/embeddings/model").body<BackendModelResponse>().model }.getOrNull()
+            ?: return null
+        cache.model = model
+        return idFor(model)
+    }
+
+    companion object {
+        /** Before the backend has reported its model. Earlier versions stored every backend vector under this id. */
+        const val UNKNOWN_MODEL_ID = "backend-embeddings"
+        fun idFor(model: String) = "backend:$model"
     }
 }
 
@@ -91,11 +126,15 @@ class SettingsEmbeddingProviders(
     private val config: AiConfig,
     private val client: HttpClient,
 ) : EmbeddingProviders {
+    private val backendModels = ConcurrentHashMap<String, BackendModelCache>()
+
     override suspend fun remote(): EmbeddingProvider? {
         val s = settings.settings.first()
         if (!s.remoteAiConsent) return null
         return when (s.aiProvider) {
-            AiProviderType.BACKEND -> config.backendUrl.takeIf { it.isNotBlank() }?.let { BackendEmbeddingProvider(client, it) }
+            AiProviderType.BACKEND -> config.backendUrl.takeIf { it.isNotBlank() }?.let { url ->
+                BackendEmbeddingProvider(client, url, backendModels.getOrPut(url) { BackendModelCache() })
+            }
             AiProviderType.GEMINI_DEV -> config.geminiDevApiKey.takeIf { it.isNotBlank() }?.let { GeminiEmbeddingProvider(client, it, config.embeddingModel) }
             AiProviderType.MOCK -> null
         }

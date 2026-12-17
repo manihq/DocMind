@@ -2,6 +2,7 @@ package com.manihq.docmind.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.manihq.docmind.data.ai.BackendEmbeddingProvider
+import com.manihq.docmind.data.ai.BackendModelCache
 import com.manihq.docmind.data.ai.GeminiEmbeddingProvider
 import com.manihq.docmind.data.network.createHttpClient
 import com.manihq.docmind.data.repository.RoomDocumentRepository
@@ -71,9 +72,34 @@ class VectorAndProvidersTest {
             body = String(request.body.toByteArray())
             respond("""{"model":"text-embedding","vectors":[[0.1,0.2],[0.3,0.4]]}""", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         })
-        val vectors = BackendEmbeddingProvider(client, "https://ai.example.com/").embed(listOf("a", "b"), EmbeddingTask.QUERY).getOrNull()!!
+        val provider = BackendEmbeddingProvider(client, "https://ai.example.com/")
+        val vectors = provider.embed(listOf("a", "b"), EmbeddingTask.QUERY).getOrNull()!!
         assertEquals(2, vectors.size)
-        assertTrue(body.contains("\"task\":\"query\""))
+        // Issue #1: the documented, upper-case task values.
+        assertTrue(body.contains("\"task\":\"QUERY\""), body)
+        // Issue #2: vectors are stored under the model the backend reports.
+        assertEquals("backend:text-embedding", provider.modelId)
+    }
+
+    @Test
+    fun backendModelIdComesFromTheServerAndIsCachedPerBackend() = runTest {
+        var modelCalls = 0
+        val client = createHttpClient(MockEngine { request ->
+            assertEquals("https://ai.example.com/v1/embeddings/model", request.url.toString())
+            modelCalls++
+            respond("""{"model":"gemini-embedding-001-768"}""", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+        })
+        val cache = BackendModelCache()
+        assertEquals(BackendEmbeddingProvider.UNKNOWN_MODEL_ID, BackendEmbeddingProvider(client, "https://ai.example.com", cache).modelId)
+        assertEquals("backend:gemini-embedding-001-768", BackendEmbeddingProvider(client, "https://ai.example.com", cache).currentModelId())
+        // A new provider instance for the same backend reuses the cached model.
+        val again = BackendEmbeddingProvider(client, "https://ai.example.com", cache)
+        assertEquals("backend:gemini-embedding-001-768", again.currentModelId())
+        assertEquals("backend:gemini-embedding-001-768", again.modelId)
+        assertEquals(1, modelCalls)
+
+        val offline = createHttpClient(MockEngine { respondError(HttpStatusCode.ServiceUnavailable) })
+        assertEquals(null, BackendEmbeddingProvider(offline, "https://ai.example.com").currentModelId())
     }
 
     @Test

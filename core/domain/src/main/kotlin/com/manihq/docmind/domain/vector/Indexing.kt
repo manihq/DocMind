@@ -1,9 +1,11 @@
 package com.manihq.docmind.domain.vector
 
 import com.manihq.docmind.domain.ingestion.IndexingStep
+import com.manihq.docmind.domain.model.DocumentStatus
 import com.manihq.docmind.domain.repository.DocumentRepository
 import com.manihq.docmind.domain.util.DocException
 import com.manihq.docmind.domain.util.Outcome
+import kotlinx.coroutines.flow.first
 
 /**
  * Which embedding models are available right now. The on-device model is always available; a remote neural model is
@@ -42,5 +44,26 @@ class DocumentIndexer(
             }
         }
         onProgress(1f)
+    }
+}
+
+/**
+ * Finds documents that have no vectors from the current remote model, for example because they were indexed while
+ * remote AI was off, before consent, when the remote call failed, or before the backend switched models. Search
+ * uses the on-device index for them (see [SearchDocumentsUseCase]); re-indexing adds the remote vectors.
+ */
+class RemoteIndexStatus(
+    private val repository: DocumentRepository,
+    private val store: VectorStore,
+    private val providers: EmbeddingProviders,
+) {
+    /** Ids of ready documents missing remote vectors; empty when no remote model is active or reachable. */
+    suspend fun documentsNeedingReindex(): List<String> {
+        val remote = providers.remote() ?: return emptyList()
+        val model = remote.currentModelId() ?: return emptyList()
+        return repository.observeDocuments().first()
+            .filter { it.status == DocumentStatus.READY }
+            .map { it.id }
+            .filter { store.count(it, model) == 0 }
     }
 }

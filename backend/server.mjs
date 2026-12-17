@@ -11,6 +11,10 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const APP_TOKEN = process.env.DOCMIND_APP_TOKEN ?? "";
 const CHAT_MODEL = process.env.CHAT_MODEL ?? "gemini-2.0-flash";
 const EMBEDDING_MODEL = process.env.EMBEDDING_MODEL ?? "gemini-embedding-001";
+const EMBEDDING_DIMENSIONS = 768;
+// Identifies the vector space. The app stores it with every vector, so changing the model or the
+// dimensionality here makes the app re-index instead of comparing incompatible vectors.
+const EMBEDDING_MODEL_ID = `${EMBEDDING_MODEL}-${EMBEDDING_DIMENSIONS}`;
 const BASE = "https://generativelanguage.googleapis.com/v1beta";
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_REQUESTS_PER_MINUTE = Number(process.env.MAX_REQUESTS_PER_MINUTE ?? 30);
@@ -103,17 +107,18 @@ async function embeddings(body, res, signal) {
   if (!Array.isArray(body.texts) || body.texts.length === 0 || body.texts.length > 100) {
     throw Object.assign(new Error("texts must contain 1-100 items"), { status: 400 });
   }
-  const taskType = body.task === "QUERY" ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT";
+  // Case-insensitive: older app builds send "query" / "document" in lower case.
+  const taskType = String(body.task ?? "").toUpperCase() === "QUERY" ? "RETRIEVAL_QUERY" : "RETRIEVAL_DOCUMENT";
   const upstream = await gemini(`models/${EMBEDDING_MODEL}:batchEmbedContents`, {
     requests: body.texts.map((text) => ({
       model: `models/${EMBEDDING_MODEL}`,
       content: { parts: [{ text: String(text).slice(0, 8000) }] },
       taskType,
-      outputDimensionality: 768,
+      outputDimensionality: EMBEDDING_DIMENSIONS,
     })),
   }, signal);
   const data = await upstream.json();
-  send(res, 200, { model: `${EMBEDDING_MODEL}-768`, vectors: data.embeddings.map((e) => e.values) });
+  send(res, 200, { model: EMBEDDING_MODEL_ID, vectors: data.embeddings.map((e) => e.values) });
 }
 
 function send(res, status, body) {
@@ -126,6 +131,10 @@ const routes = { "/v1/chat": chat, "/v1/chat/stream": chatStream, "/v1/embedding
 http.createServer(async (req, res) => {
   const route = routes[req.url];
   if (req.method === "GET" && req.url === "/health") return send(res, 200, { ok: true });
+  if (req.method === "GET" && req.url === "/v1/embeddings/model") {
+    if (APP_TOKEN && req.headers.authorization !== `Bearer ${APP_TOKEN}`) return send(res, 401, { error: "unauthorized" });
+    return send(res, 200, { model: EMBEDDING_MODEL_ID });
+  }
   if (req.method !== "POST" || !route) return send(res, 404, { error: "not_found" });
   if (APP_TOKEN && req.headers.authorization !== `Bearer ${APP_TOKEN}`) return send(res, 401, { error: "unauthorized" });
   if (rateLimited(req.socket.remoteAddress ?? "unknown")) return send(res, 429, { error: "rate_limited" });

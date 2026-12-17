@@ -10,6 +10,8 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class IndexAndSearchTest {
@@ -82,5 +84,53 @@ class IndexAndSearchTest {
         val results = search.semantic("offline search").getOrNull()!!
         assertEquals("On-device lexical embeddings", results.modelLabel)
         assertEquals("a-c0", results.hits.single().chunk.id)
+    }
+
+    @Test
+    fun libraryWideSearchIncludesDocumentsIndexedOnlyOnDevice() = runTest {
+        // Issue #3: "bio" is indexed while remote AI is off, "fin" after it is turned on.
+        givenDocument("bio", "Photosynthesis converts sunlight into chemical energy stored in glucose.")
+        providers.remoteProvider = FakeRemoteEmbeddings()
+        givenDocument("fin", "Quarterly revenue increased because of strong subscription sales.")
+        val status = RemoteIndexStatus(repo, store, providers)
+
+        val mixed = search.semantic("photosynthesis sunlight energy").getOrNull()!!
+        assertEquals("bio", mixed.hits.first().document.id)
+        assertEquals("On-device lexical embeddings", mixed.modelLabel)
+        assertNotNull(mixed.notice)
+        assertEquals(listOf("bio"), status.documentsNeedingReindex())
+
+        // One document that does have remote vectors still uses the remote model.
+        assertEquals("Fake remote", search.semantic("revenue growth", documentId = "fin").getOrNull()!!.modelLabel)
+
+        // After re-indexing, everything is covered and library-wide search uses the remote model again.
+        DocumentIndexer(repo, store, providers).run("bio") {}
+        val covered = search.semantic("photosynthesis sunlight energy").getOrNull()!!
+        assertEquals("Fake remote", covered.modelLabel)
+        assertNull(covered.notice)
+        assertEquals("bio", covered.hits.first().document.id)
+        assertTrue(status.documentsNeedingReindex().isEmpty())
+    }
+
+    @Test
+    fun aRemoteModelChangeMarksDocumentsForReindexInsteadOfMixingVectors() = runTest {
+        val remote = SwitchableRemote("model-a")
+        providers.remoteProvider = remote
+        givenDocument("a", "Neural networks learn representations.")
+        assertEquals(1, store.count("a", "model-a"))
+
+        remote.model = "model-b" // e.g. EMBEDDING_MODEL changed on the backend
+        val results = search.semantic("neural networks").getOrNull()!!
+        assertEquals("On-device lexical embeddings", results.modelLabel)
+        assertEquals(listOf("a"), RemoteIndexStatus(repo, store, providers).documentsNeedingReindex())
+    }
+
+    private class SwitchableRemote(var model: String) : EmbeddingProvider {
+        private val delegate = HashingEmbeddingProvider(64)
+        override val modelId get() = model
+        override val label = "Switchable remote"
+        override val maxBatchSize = 10
+        override val isRemote = true
+        override suspend fun embed(texts: List<String>, task: EmbeddingTask) = delegate.embed(texts, task)
     }
 }
